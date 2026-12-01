@@ -95,6 +95,7 @@ main{padding-top:20px;padding-bottom:48px}
 .tag{margin-left:8px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--muted);font:11px var(--sans);vertical-align:1px}
 .count{margin-left:6px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}.count:empty{display:none}
 .none{margin:0;padding:28px 16px;text-align:center;color:var(--muted)}
+.more{display:block;margin:12px auto 0;padding:6px 14px;border-color:var(--border);color:var(--muted)}.more:hover{border-color:var(--strong);color:var(--ink)}
 .strip{padding:16px}.strip .figures{margin-bottom:0}
 .chart{margin-bottom:14px;padding:16px 16px 8px}
 .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 4px 12px}.figures.four{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -196,6 +197,7 @@ tr:hover .address .act,.address .act:focus-visible,.act.copied{opacity:1}
 <section id="history" role="tabpanel" aria-labelledby="tab-history">
 <div class="card chart"><div id="plot"></div></div>
 <div class="card scroll stack"><table><thead><tr><th scope="col" class="h-age" id="time-head">Age</th><th scope="col" class="text">Event</th><th scope="col" class="h-num">Claimed</th><th scope="col" class="h-num">Yearn</th><th scope="col" class="h-num">Vyper</th><th scope="col" class="h-paid">Paid out</th><th scope="col" class="c-link"><span class="visually-hidden">Transaction</span></th></tr></thead><tbody id="transactions"></tbody></table><p class="none">No transactions yet</p></div>
+<button class="button more" id="more" type="button" aria-controls="transactions" hidden>Show more</button>
 </section>
 <section id="weekly" role="tabpanel" aria-labelledby="tab-weeks">
 <div class="card votes" id="votes" hidden>
@@ -710,6 +712,14 @@ function renderFreshness() {
     minutes < 48 * 60 ? Math.floor(minutes / 60) + 'h ago' : day(report.as_of));
 }
 
+// Activity opens on its latest rows, and each press of Show more adds older ones.
+const FIRST_ROWS = 10, MORE_ROWS = 20;
+let shown = FIRST_ROWS;
+el('more').onclick = () => {
+  shown += MORE_ROWS;
+  renderReport();
+};
+
 function renderReport() {
   for (const id of ['notices', 'weeks', 'transactions', 'addresses']) el(id).replaceChildren();
   el('demo').hidden = !report.demo;
@@ -828,6 +838,10 @@ function renderReport() {
     table.nextElementSibling.hidden = rows > 0;
     if (el(panel + '-count')) el(panel + '-count').textContent = rows || '';
   }
+  // Activity keeps only the latest rows; the tab's count still gives them all.
+  const activity = [...el('transactions').children];
+  for (const tr of activity.slice(shown)) tr.remove();
+  el('more').hidden = activity.length <= shown;
   renderTimes();
   renderChart();
   renderVotes();
