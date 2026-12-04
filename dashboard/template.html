@@ -735,8 +735,8 @@ function renderFreshness() {
     minutes < 48 * 60 ? Math.floor(minutes / 60) + 'h ago' : day(report.as_of));
 }
 
-// Activity folds by week. The current week starts open and the rest closed; a week the reader
-// opens or closes stays that way through later reports.
+// Activity folds by week. Every week starts closed; a week the reader opens or closes stays
+// that way through later reports.
 const opened = new Map();
 
 function renderReport() {
@@ -892,7 +892,7 @@ function renderReport() {
       for (const tr of events) tr.hidden = !open;
     };
     for (const tr of events) tr.className = 'event';
-    show(opened.get(week) ?? current({week}));
+    show(opened.get(week) ?? false);
     head.onclick = () => {
       const open = fold.getAttribute('aria-expanded') !== 'true';
       opened.set(week, open);
