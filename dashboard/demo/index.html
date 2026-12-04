@@ -103,7 +103,7 @@ main{padding-top:20px;padding-bottom:48px}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 4px 10px;font-size:11px;color:var(--muted)}.legend>span{white-space:nowrap}
 .legend .emissions{margin-left:auto}.legend strong{margin-left:6px;font:500 12px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
 .key.square{width:8px;height:8px;border-radius:2px}#bars{position:relative}#bars svg{overflow:visible;stroke-width:1}#bars svg:focus-visible{outline:2px solid var(--muted);outline-offset:4px}
-.bar{stroke:none}.bar.yearn{fill:var(--accent)}.bar.others{fill:var(--second)}.pending{opacity:.45}.upcoming td,.due{color:var(--muted)}
+.bar{stroke:none}.bar.yearn{fill:var(--accent)}.bar.others{fill:var(--second)}.pending{opacity:.45}.upcoming td,.due,.provisional{color:var(--muted)}
 .groups th{padding:9px 8px 0;border-bottom:0;text-align:center;color:var(--faint)}.groups+tr th{padding-top:4px}
 .figure{min-width:0}.figure+.figure{padding-left:20px;border-left:1px solid var(--soft)}
 .figure strong{font-size:24px;line-height:30px;letter-spacing:-.5px}.figure .label{margin-top:2px}.figure strong.empty{color:var(--faint)}
@@ -134,7 +134,7 @@ td.link{padding:0 12px 0 0}
 .fold{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;font:600 12px var(--sans)}
 .fold svg{color:var(--faint);transition:transform .12s,color .12s}.week:hover .fold svg{color:var(--ink)}
 .fold[aria-expanded=true] svg{transform:rotate(90deg)}
-.ring{display:inline-block;vertical-align:-3px;stroke:var(--strong);stroke-width:2.5}.ring .done{stroke:var(--live);stroke-linecap:butt}.title .ring{margin-left:8px}
+.ring{display:inline-block;vertical-align:-3px;stroke:var(--strong);stroke-width:2.5}.ring .done{stroke:var(--live);stroke-linecap:butt}.title .ring{margin-left:8px}.ring+.provisional{margin-left:6px}
 .event td:first-child{padding-left:36px}
 .about td{height:auto;padding-top:10px;padding-bottom:10px;vertical-align:top;font-family:var(--sans);text-align:left;white-space:normal}
 .about td:first-child,.aside{color:var(--muted)}.about td:first-child{white-space:nowrap}.aside{margin-left:6px}td .aside{font-family:var(--sans)}
@@ -146,7 +146,7 @@ td.link{padding:0 12px 0 0}
 tr:hover .address .act,.address .act:focus-visible,.act.copied{opacity:1}
 .check,.act.copied .copy{display:none}.act.copied .check{display:block}.act.copied{color:var(--live)}
 @media(hover:none){.address .act{opacity:1}}
-@media(min-width:960px){table{table-layout:fixed}.c-date{width:17%}.c-hold{width:32%}.c-link{width:44px}.h-age{width:14%}.h-num{width:12%}.h-paid{width:23%}.h-eff{width:8%}.w-vote{width:7.5%}.w-share{width:8%}.w-claim{width:13%}.w-paid{width:12%}.w-eff{width:11%}}
+@media(min-width:960px){table{table-layout:fixed}.c-date{width:17%}.c-hold{width:32%}.c-link{width:36px}.h-age{width:14%}.h-num{width:12%}.h-paid{width:23%}.h-eff{width:9%}.w-vote{width:7.5%}.w-share{width:8%}.w-claim{width:13%}.w-paid{width:12%}.w-eff{width:11%}}
 /* Four figures across need about 860px; narrower, they sit two by two. */
 @media(max-width:860px){.figures.four{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0}.figures.four .figure:nth-child(odd){padding-left:0;border-left:0}}
 @media(max-width:600px){.bar,main{padding-left:16px;padding-right:16px}.full{display:none}.short{display:inline}.address .act{opacity:1}
@@ -777,7 +777,7 @@ function renderReport() {
     }
   }
   // Efficiency is proceeds per USDC spent. A week's payment lands at its start and its proceeds
-  // at its end, so a week only counts once it is over; until then it reads as pending.
+  // arrive through the week, so a finished week counts in full and the open week is projected.
   const times = (earned, spent) => amount(earned * 100n / spent, 2) + '×';
   const over = week => Number(week.week) + WEEK <= Number(report.as_of);
   const current = week => Number(week.week) <= Number(report.as_of) && !over(week);
@@ -787,11 +787,33 @@ function renderReport() {
     earned += big(week.yearn);
     spent += big(drawn[week.week]);
   }
+  // The open week's claims arrive at a steady pace, so its proceeds so far are scaled up from the
+  // time those claims cover to a full week. The cover starts at the claim before the week's first,
+  // when the CRV in its first claim began to build up, and is never longer than the week, so the
+  // projection is never below what is already earned. There is no projection until the week has
+  // both a payment and a claim.
+  const open = Math.floor(Number(report.as_of) / WEEK) * WEEK, cost = big(drawn[open]);
+  const claims = (report.transactions ?? []).filter(t => t.kind === 'work');
+  const sold = claims.filter(t => Number(t.timestamp) >= open), prior = claims.filter(t => Number(t.timestamp) < open);
+  const sofar = sold.reduce((sum, t) => sum + big(t.yearn_usdc), 0n);
+  const cover = sold.length ? Math.min(WEEK, Math.max(...sold.map(t => Number(t.timestamp)))
+    - (prior.length ? Math.max(...prior.map(t => Number(t.timestamp))) : open)) : 0;
+  const pace = cover > 0 && cost > 0n ? sofar * BigInt(WEEK) / BigInt(cover) : null;
+  const provisional = () => label(span('provisional', '~' + times(pace, cost)),
+    `On pace for ${rounded(pace, 6)} against ${rounded(cost, 6)} spent: ${rounded(sofar, 6)} earned over ${Math.round(cover / 3600)} hours of claims.`);
+  // The headline counts the open week in proportion: its proceeds so far, against the share of
+  // its payment that matches the part of the week its claims cover.
+  const counted = cost * BigInt(cover) / BigInt(WEEK);
+  if (pace != null) {
+    earned += sofar;
+    spent += counted;
+  }
   el('return').textContent = spent > 0n ? times(earned, spent) : '—';
   el('return').classList.toggle('empty', spent === 0n);
-  label(el('tip-return'), spent > 0n
-    ? `Proceeds per USDC spent over completed weeks: ${rounded(earned, 6)} earned for ${rounded(spent, 6)} spent. This week counts once it ends.`
-    : 'Proceeds per USDC spent over completed weeks. 1.10× means $1.10 earned for every $1 spent.');
+  label(el('tip-return'), spent === 0n ? 'Proceeds per USDC spent. 1.10× means $1.10 earned for every $1 spent.'
+    : `Proceeds per USDC spent: ${rounded(earned, 6)} earned for ${rounded(spent, 6)} spent. ` + (pace != null
+      ? `This week's ${rounded(cost, 6)} payment counts as ${rounded(counted, 6)}: its claims cover ${percent(BigInt(cover) * 10000n / BigInt(WEEK))} of the week.`
+      : cost > 0n ? 'This week counts from its first claim.' : ''));
 
   const labels = ['', 'Yearn veCRV', 'Non-Yearn', 'Share', 'Claimed', 'Paid', 'Proceeds', 'Efficiency'];
   const soft = (name, nodes, tip) => {
@@ -812,7 +834,8 @@ function renderReport() {
       claimed > 0n ? [rounded(claimed, 18), token('CRV')] : '—',
       paid > 0n ? split(paid, 0, rounded) : big(due[week.week]) > 0n ? soft('due', split(due[week.week], 0, rounded), 'Scheduled, not yet paid') : '—',
       split(week.yearn, 0, rounded),
-      pending || paid === 0n ? '—' : over(week) ? times(big(week.yearn), paid) : soft('aside', 'pending', 'Final once the week ends'),
+      pending || paid === 0n ? '—' : over(week) ? times(big(week.yearn), paid)
+        : current(week) && pace != null ? provisional() : soft('aside', 'pending', 'Final once the week ends'),
     ], {0: 'title'}, labels);
     tr.classList.toggle('upcoming', pending);
   };
@@ -834,18 +857,18 @@ function renderReport() {
   for (const [week, list] of [...groups].sort((a, b) => b[0] - a[0])) {
     // The week's row totals what its claims brought in and what was paid for its votes, so its
     // efficiency can be read off the row. Withdrawals move money already counted and are left out.
-    let claimed = 0n, yearn = 0n, usdc = 0n, crv = 0n, cost = 0n;
+    let claimed = 0n, yearn = 0n, usdc = 0n, crv = 0n, paidIn = 0n;
     for (const t of list) {
       if (t.kind === 'work') { claimed += big(t.crv); yearn += big(t.yearn_usdc); usdc += big(t.vyper_usdc); crv += big(t.vyper_crv); }
-      else if (t.kind === 'payment') cost += big(t.usdc);
+      else if (t.kind === 'payment') paidIn += big(t.usdc);
     }
     const fold = document.createElement('button');
     fold.type = 'button';
     fold.className = 'fold';
     fold.append(icon('chevron'), weekCell(week));
-    const result = current({week}) ? ring(week) : !over({week}) || cost === 0n ? '—'
-      : label(span('', times(yearn, cost)), `${rounded(yearn, 6)} earned for ${rounded(cost, 6)} spent`);
-    const head = row('transactions', [fold, split(0, claimed), split(yearn, 0), split(usdc, crv), split(cost, 0), result, ''],
+    const result = current({week}) ? (pace == null ? ring(week) : [ring(week), provisional()]) : !over({week}) || paidIn === 0n ? '—'
+      : label(span('', times(yearn, paidIn)), `${rounded(yearn, 6)} earned for ${rounded(paidIn, 6)} spent`);
+    const head = row('transactions', [fold, split(0, claimed), split(yearn, 0), split(usdc, crv), split(paidIn, 0), result, ''],
       {0: 'title', 5: result === '—' ? 'empty' : 'result', 6: 'link'}, ['', 'Claimed', 'Yearn', 'Vyper', 'Paid', 'Efficiency']);
     head.className = 'week';
     head.firstChild.colSpan = 2;
