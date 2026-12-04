@@ -95,7 +95,6 @@ main{padding-top:20px;padding-bottom:48px}
 .tag{margin-left:8px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--muted);font:11px var(--sans);vertical-align:1px}
 .count{margin-left:6px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}.count:empty{display:none}
 .none{margin:0;padding:28px 16px;text-align:center;color:var(--muted)}
-.more{display:block;margin:12px auto 0;padding:6px 14px;border-color:var(--border);color:var(--muted)}.more:hover{border-color:var(--strong);color:var(--ink)}
 .strip{padding:16px}.strip .figures{margin-bottom:0}
 .chart{margin-bottom:14px;padding:16px 16px 8px}
 .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 4px 12px}.figures.four{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -104,7 +103,7 @@ main{padding-top:20px;padding-bottom:48px}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 4px 10px;font-size:11px;color:var(--muted)}.legend>span{white-space:nowrap}
 .legend .emissions{margin-left:auto}.legend strong{margin-left:6px;font:500 12px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
 .key.square{width:8px;height:8px;border-radius:2px}#bars{position:relative}#bars svg{overflow:visible;stroke-width:1}#bars svg:focus-visible{outline:2px solid var(--muted);outline-offset:4px}
-.bar{stroke:none}.bar.yearn{fill:var(--accent)}.bar.others{fill:var(--second)}.pending{opacity:.45}.upcoming td,.due{color:var(--muted)}td .dot{display:inline-block;margin-left:9px;vertical-align:1px}
+.bar{stroke:none}.bar.yearn{fill:var(--accent)}.bar.others{fill:var(--second)}.pending{opacity:.45}.upcoming td,.due{color:var(--muted)}
 .groups th{padding:9px 8px 0;border-bottom:0;text-align:center;color:var(--faint)}.groups+tr th{padding-top:4px}
 .figure{min-width:0}.figure+.figure{padding-left:20px;border-left:1px solid var(--soft)}
 .figure strong{font-size:24px;line-height:30px;letter-spacing:-.5px}.figure .label{margin-top:2px}.figure strong.empty{color:var(--faint)}
@@ -127,6 +126,16 @@ tbody tr{transition:background .12s}tbody tr:hover{background:var(--hover)}tbody
 td.empty{color:var(--faint)}td .token{margin:0 0 0 5px}
 td.link{padding:0 12px 0 0}
 .to{margin:0 6px;color:var(--faint)}td .ref{font-family:var(--sans)}.ref.party{font-family:var(--mono)}
+/* Activity folds by week. A week's row is a tinted band carrying its totals in the columns of the
+   rows it holds. Its efficiency is a ring that fills while the week runs, then the figure. */
+#transactions td{border-bottom:0;border-top:1px solid var(--soft)}#transactions tr:first-child td{border-top:0}
+.week{background:var(--soft);cursor:pointer}tbody .week:hover{background:color-mix(in srgb,var(--soft),var(--border))}
+.week td{font-weight:500}#transactions .week td{border-top-color:var(--border)}.week .plus{display:block;height:0;overflow:hidden}
+.fold{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;font:600 12px var(--sans)}
+.fold svg{color:var(--faint);transition:transform .12s,color .12s}.week:hover .fold svg{color:var(--ink)}
+.fold[aria-expanded=true] svg{transform:rotate(90deg)}
+.ring{display:inline-block;vertical-align:-3px;stroke:var(--strong);stroke-width:2.5}.ring .done{stroke:var(--live);stroke-linecap:butt}.title .ring{margin-left:8px}
+.event td:first-child{padding-left:36px}
 .about td{height:auto;padding-top:10px;padding-bottom:10px;vertical-align:top;font-family:var(--sans);text-align:left;white-space:normal}
 .about td:first-child,.aside{color:var(--muted)}.about td:first-child{white-space:nowrap}.aside{margin-left:6px}td .aside{font-family:var(--sans)}
 .ref{border-bottom:1px solid var(--strong)}.ref:hover{border-color:var(--ink)}
@@ -137,7 +146,7 @@ td.link{padding:0 12px 0 0}
 tr:hover .address .act,.address .act:focus-visible,.act.copied{opacity:1}
 .check,.act.copied .copy{display:none}.act.copied .check{display:block}.act.copied{color:var(--live)}
 @media(hover:none){.address .act{opacity:1}}
-@media(min-width:960px){table{table-layout:fixed}.c-date{width:17%}.c-hold{width:32%}.c-link{width:44px}.h-age{width:12%}.h-num{width:14%}.h-paid{width:27%}.w-vote{width:7.5%}.w-share{width:8%}.w-claim{width:13%}.w-paid{width:12%}.w-eff{width:11%}}
+@media(min-width:960px){table{table-layout:fixed}.c-date{width:17%}.c-hold{width:32%}.c-link{width:44px}.h-age{width:14%}.h-num{width:12%}.h-paid{width:23%}.h-eff{width:8%}.w-vote{width:7.5%}.w-share{width:8%}.w-claim{width:13%}.w-paid{width:12%}.w-eff{width:11%}}
 /* Four figures across need about 860px; narrower, they sit two by two. */
 @media(max-width:860px){.figures.four{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0}.figures.four .figure:nth-child(odd){padding-left:0;border-left:0}}
 @media(max-width:600px){.bar,main{padding-left:16px;padding-right:16px}.full{display:none}.short{display:inline}.address .act{opacity:1}
@@ -154,6 +163,10 @@ tr:hover .address .act,.address .act:focus-visible,.act.copied{opacity:1}
   .stack td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font:400 11px/1.3 var(--sans);color:var(--muted)}
   .stack .plus{display:block;height:0;overflow:hidden}.stack .claim{display:block;margin:8px 0 0}
   #transactions td.meta{margin-right:30px}#transactions td:nth-child(6){grid-column:1/-1}
+  /* A week's rows sit under its name, inset to match; its efficiency sits on its title line. */
+  #transactions td{border:0}#transactions tr{border-bottom:0;border-top:1px solid var(--soft)}#transactions tr:first-child{border-top:0}
+  #transactions .week{border-top-color:var(--border)}#transactions .event{padding-left:36px}.event td:first-child{padding-left:0}
+  #transactions td.result{grid-row:1;justify-self:end;align-self:center}#transactions td.result::before{display:inline;margin-right:6px}
   /* A week's efficiency sits on its title line; its other figures keep their places, a dash when empty. */
   #weeks td:nth-child(8){grid-row:1;grid-column:1/-1;justify-self:end;align-self:center}
   #weeks td:nth-child(8)::before{display:inline;margin-right:6px}#weeks td.empty:not(:nth-child(8)){display:block}
@@ -196,8 +209,7 @@ tr:hover .address .act,.address .act:focus-visible,.act.copied{opacity:1}
 </div>
 <section id="history" role="tabpanel" aria-labelledby="tab-history">
 <div class="card chart"><div id="plot"></div></div>
-<div class="card scroll stack"><table><thead><tr><th scope="col" class="h-age" id="time-head">Age</th><th scope="col" class="text">Event</th><th scope="col" class="h-num">Claimed</th><th scope="col" class="h-num">Yearn</th><th scope="col" class="h-num">Vyper</th><th scope="col" class="h-paid">Paid out</th><th scope="col" class="c-link"><span class="visually-hidden">Transaction</span></th></tr></thead><tbody id="transactions"></tbody></table><p class="none">No transactions yet</p></div>
-<button class="button more" id="more" type="button" aria-controls="transactions" hidden>Show more</button>
+<div class="card scroll stack"><table><thead><tr><th scope="col" class="h-age" id="time-head">Age</th><th scope="col" class="text">Event</th><th scope="col" class="h-num">Claimed</th><th scope="col" class="h-num">Yearn</th><th scope="col" class="h-num">Vyper</th><th scope="col" class="h-paid">Paid out</th><th scope="col" class="h-eff">Efficiency</th><th scope="col" class="c-link"><span class="visually-hidden">Transaction</span></th></tr></thead><tbody id="transactions"></tbody></table><p class="none">No transactions yet</p></div>
 </section>
 <section id="weekly" role="tabpanel" aria-labelledby="tab-weeks">
 <div class="card votes" id="votes" hidden>
@@ -233,6 +245,7 @@ tr:hover .address .act,.address .act:focus-visible,.act.copied{opacity:1}
 <template id="icon-link"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.2 10.8 10.8 5.2M6.2 5.2h4.6v4.6"/></svg></template>
 <template id="icon-copy"><svg class="copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="6" y="2.5" width="7" height="9" rx="1.5"/><path d="M6 5.5H4.5A1.5 1.5 0 0 0 3 7v6a1.5 1.5 0 0 0 1.5 1.5h4A1.5 1.5 0 0 0 10 13v-1.5"/></svg></template>
 <template id="icon-info"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.4v3.3M8 5.1v.2"/></svg></template>
+<template id="icon-chevron"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></template>
 <template id="icon-check"><svg class="check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></template>
 <script>
 let report=/*REPORT_DATA*/{};
@@ -483,6 +496,16 @@ const svg = (tag, attrs = {}, text) => {
   return node;
 };
 const goal = TARGET.toLocaleString('en-US');
+// The current week's mark: a ring that fills as the week passes.
+const ring = week => {
+  const end = Number(week) + 604800, round = 2 * Math.PI * 5.5;
+  const done = Math.min(Math.max((Number(report.as_of) - Number(week)) / 604800, 0), 1);
+  const mark = label(svg('svg', {class: 'ring', viewBox: '0 0 16 16', width: 14, height: 14, role: 'img'}),
+    `In progress: ends ${weekdays(end)} ${when(end)} UTC`);
+  mark.append(svg('circle', {cx: 8, cy: 8, r: 5.5}), svg('circle', {class: 'done', cx: 8, cy: 8, r: 5.5,
+    'stroke-dasharray': `${done * round} ${round}`, transform: 'rotate(-90 8 8)'}));
+  return mark;
+};
 label(el('tip-earned'), `USDC from selling Yearn's share of the gauge's CRV. Target ${goal}.`);
 label(el('tip-spent'), `USDC paid from the funding escrow for votes. Cap ${goal}.`);
 label(el('tip-left'), `The ${goal} cap less what has been spent.`);
@@ -712,13 +735,9 @@ function renderFreshness() {
     minutes < 48 * 60 ? Math.floor(minutes / 60) + 'h ago' : day(report.as_of));
 }
 
-// Activity opens on its latest rows, and each press of Show more adds older ones.
-const FIRST_ROWS = 10, MORE_ROWS = 20;
-let shown = FIRST_ROWS;
-el('more').onclick = () => {
-  shown += MORE_ROWS;
-  renderReport();
-};
+// Activity folds by week. The current week starts open and the rest closed; a week the reader
+// opens or closes stays that way through later reports.
+const opened = new Map();
 
 function renderReport() {
   for (const id of ['notices', 'weeks', 'transactions', 'addresses']) el(id).replaceChildren();
@@ -741,7 +760,7 @@ function renderReport() {
 
   // One row per week, newest first: the votes, the incentive paid for them and what they produced.
   // The report keeps payments apart from weekly proceeds, so each is placed in the week it was drawn.
-  const WEEK = 604800, due = {}, drawn = {}, queue = [];
+  const WEEK = 604800, due = {}, drawn = {}, queue = [], paidFor = new Map();
   if (big(report.funding_next_week) > 0n) {
     (report.funding_payments ?? []).forEach((value, i) => { due[Number(report.funding_next_week) + i * WEEK] = value; });
   }
@@ -754,6 +773,7 @@ function renderReport() {
     else if (t.kind === 'payment') {
       const week = queue.shift() ?? Math.floor(Number(t.timestamp) / WEEK) * WEEK;
       drawn[week] = big(drawn[week]) + big(t.usdc);
+      paidFor.set(t, week);
     }
   }
   // Efficiency is proceeds per USDC spent. A week's payment lands at its start and its proceeds
@@ -785,7 +805,7 @@ function renderReport() {
     const share = basis == null ? '—' : label(span('', percent(basis)), pct(basis));
     const paid = big(drawn[week.week]), claimed = big(week.sold) + big(week.vyper_crv);
     const tr = row('weeks', [
-      pending ? [weekCell(week.week), label(span('tag', 'next'), 'Votes cast so far. They count once this week starts.')] : current(week) ? [weekCell(week.week), label(span('dot', ''), 'Current week')] : weekCell(week.week),
+      pending ? [weekCell(week.week), label(span('tag', 'next'), 'Votes cast so far. They count once this week starts.')] : current(week) ? [weekCell(week.week), ring(week.week)] : weekCell(week.week),
       counted && yearn > 0n ? weight(yearn) : '—',
       counted && total > yearn ? weight(total - yearn) : '—',
       share,
@@ -799,25 +819,62 @@ function renderReport() {
   if (report.votes?.next) weekRow(report.votes.next, true);
   for (const week of [...report.weeks ?? []].reverse()) weekRow(week, false);
 
-  // Activity lists money as it moves: each claim's split between Yearn and Vyper, and anything
-  // leaving an escrow with where it went. A week's split and the payment schedule are bookkeeping;
-  // Voting shows them as each week's share and its due payments.
-  const cells = {0: 'meta', 1: 'text title', 6: 'link'}, names = ['', '', 'Claimed', 'Yearn', 'Vyper', 'Paid'];
+  // Activity lists money as it moves, a week at a time: each claim's split between Yearn and Vyper,
+  // and anything leaving an escrow with where it went. A claim belongs to the week it ran in and a
+  // payment to the week it paid for, as in Voting. A week's split and the payment schedule are
+  // bookkeeping; Voting shows them as each week's share and its due payments.
+  const cells = {0: 'meta', 1: 'text title', 6: 'empty', 7: 'link'}, names = ['', '', 'Claimed', 'Yearn', 'Vyper', 'Paid'];
+  const groups = new Map();
   for (const t of report.transactions ?? []) {
-    if (!/^0x[0-9a-fA-F]{64}$/.test(t.tx ?? '')) continue;
-    const date = time(t.timestamp), link = etherscan('tx/' + t.tx, 'View transaction on Etherscan');
-    const add = (event, claimed, yearn, vyper, out) =>
-      row('transactions', [date, event, claimed, yearn, vyper, out, link], cells, names);
-    if (t.kind === 'work') {
-      add(big(t.crv) > big(t.vyper_crv) ? 'Sale' : 'Retained', [amount(t.crv, 18), token('CRV')],
-        split(t.yearn_usdc, 0), split(t.vyper_usdc, t.vyper_crv), '—');
-    } else if (t.kind === 'payment') {
-      // Reports from before recipients were recorded fall back to the current one.
-      const recipient = t.recipient ?? report.funding_recipient;
-      add('Incentive payment', '—', '—', '—', paid(t.usdc, USDC, same(recipient, FEE_BURNER) ? null : recipient));
-    } else if (t.kind === 'withdrawal' || t.kind === 'recovery') {
-      add(t.kind === 'withdrawal' ? 'Withdrawal' : 'Recovery', '—', '—', '—', paid(t.amount, t.token, t.recipient));
+    if (!/^0x[0-9a-fA-F]{64}$/.test(t.tx ?? '') || !['work', 'payment', 'withdrawal', 'recovery'].includes(t.kind)) continue;
+    const week = t.kind === 'work' && t.week != null ? Number(t.week)
+      : paidFor.get(t) ?? Math.floor(Number(t.timestamp) / WEEK) * WEEK;
+    groups.set(week, [...groups.get(week) ?? [], t]);
+  }
+  for (const [week, list] of [...groups].sort((a, b) => b[0] - a[0])) {
+    // The week's row totals what its claims brought in and what was paid for its votes, so its
+    // efficiency can be read off the row. Withdrawals move money already counted and are left out.
+    let claimed = 0n, yearn = 0n, usdc = 0n, crv = 0n, cost = 0n;
+    for (const t of list) {
+      if (t.kind === 'work') { claimed += big(t.crv); yearn += big(t.yearn_usdc); usdc += big(t.vyper_usdc); crv += big(t.vyper_crv); }
+      else if (t.kind === 'payment') cost += big(t.usdc);
     }
+    const fold = document.createElement('button');
+    fold.type = 'button';
+    fold.className = 'fold';
+    fold.append(icon('chevron'), weekCell(week));
+    const result = current({week}) ? ring(week) : !over({week}) || cost === 0n ? '—'
+      : label(span('', times(yearn, cost)), `${rounded(yearn, 6)} earned for ${rounded(cost, 6)} spent`);
+    const head = row('transactions', [fold, split(0, claimed), split(yearn, 0), split(usdc, crv), split(cost, 0), result, ''],
+      {0: 'title', 5: result === '—' ? 'empty' : 'result', 6: 'link'}, ['', 'Claimed', 'Yearn', 'Vyper', 'Paid', 'Efficiency']);
+    head.className = 'week';
+    head.firstChild.colSpan = 2;
+    const events = list.map(t => {
+      const date = time(t.timestamp), link = etherscan('tx/' + t.tx, 'View transaction on Etherscan');
+      const add = (event, claimed, yearn, vyper, out) =>
+        row('transactions', [date, event, claimed, yearn, vyper, out, '', link], cells, names);
+      if (t.kind === 'work') {
+        return add(big(t.crv) > big(t.vyper_crv) ? 'Sale' : 'Retained', [amount(t.crv, 18), token('CRV')],
+          split(t.yearn_usdc, 0), split(t.vyper_usdc, t.vyper_crv), '—');
+      }
+      if (t.kind === 'payment') {
+        // Reports from before recipients were recorded fall back to the current one.
+        const recipient = t.recipient ?? report.funding_recipient;
+        return add('Incentive payment', '—', '—', '—', paid(t.usdc, USDC, same(recipient, FEE_BURNER) ? null : recipient));
+      }
+      return add(t.kind === 'withdrawal' ? 'Withdrawal' : 'Recovery', '—', '—', '—', paid(t.amount, t.token, t.recipient));
+    });
+    const show = open => {
+      fold.setAttribute('aria-expanded', open);
+      for (const tr of events) tr.hidden = !open;
+    };
+    for (const tr of events) tr.className = 'event';
+    show(opened.get(week) ?? current({week}));
+    head.onclick = () => {
+      const open = fold.getAttribute('aria-expanded') !== 'true';
+      opened.set(week, open);
+      show(open);
+    };
   }
 
   // Each escrow with what it holds now. Vyper's retained CRV sits in the proceeds escrow,
@@ -833,15 +890,11 @@ function renderReport() {
   }
   // Each panel shows its table, or one short line when the table has no rows.
   for (const [panel, body] of [['history', 'transactions'], ['weekly', 'weeks'], ['info', 'addresses']]) {
-    const rows = el(body).querySelectorAll('tr:not(.upcoming)').length, table = el(body).parentElement;
+    const rows = el(body).querySelectorAll('tr:not(.upcoming):not(.week)').length, table = el(body).parentElement;
     table.hidden = !rows;
     table.nextElementSibling.hidden = rows > 0;
     if (el(panel + '-count')) el(panel + '-count').textContent = rows || '';
   }
-  // Activity keeps only the latest rows; the tab's count still gives them all.
-  const activity = [...el('transactions').children];
-  for (const tr of activity.slice(shown)) tr.remove();
-  el('more').hidden = activity.length <= shown;
   renderTimes();
   renderChart();
   renderVotes();
